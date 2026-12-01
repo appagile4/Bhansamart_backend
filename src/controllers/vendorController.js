@@ -447,7 +447,7 @@ export const getVendorCustomers = async (req, res) => {
       });
     }
 
-    const customersData = await Order.aggregate([
+    let customersData = await Order.aggregate([
       { $match: { vendor: vendor._id } },
       {
         $group: {
@@ -519,6 +519,22 @@ export const getVendorCustomers = async (req, res) => {
       },
       { $sort: { lastOrderDate: -1 } },
     ]);
+
+    const { filter, search } = req.query;
+    if (search && String(search).trim()) {
+      const q = String(search).trim().toLowerCase();
+      customersData = customersData.filter((c) =>
+        [c.name, c.phone, c.email].some((f) => (f || "").toLowerCase().includes(q))
+      );
+    }
+
+    if (filter === "active") {
+      customersData = customersData.filter((c) => (c.orderCount || 0) - (c.cancelledCount || 0) > 0);
+    } else if (filter === "cancelled") {
+      customersData = customersData.filter((c) => (c.cancelledCount || 0) > 0);
+    } else if (filter === "top_buyers") {
+      customersData = [...customersData].sort((a, b) => (b.totalSpent || 0) - (a.totalSpent || 0));
+    }
 
     return res.status(200).json({
       success: true,
