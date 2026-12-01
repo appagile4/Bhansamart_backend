@@ -643,9 +643,20 @@ export const getVendorOrders = async (req, res, next) => {
       return next(new AppError("Vendor account not found for current user", 404));
     }
 
-    const { status, page = 1, limit = 50 } = req.query;
+    const { status, page = 1, limit = 50, search } = req.query;
 
     const query = { vendor: vendor._id };
+
+    if (search && String(search).trim()) {
+      const cleanSearch = String(search).trim().replace(/^#/, "");
+      const searchRegex = new RegExp(cleanSearch, "i");
+      query.$or = [
+        { orderNumber: searchRegex },
+        { customerName: searchRegex },
+        { "deliveryAddress.name": searchRegex },
+        { "deliveryAddress.phone": searchRegex },
+      ];
+    }
 
     if (status && status !== "all" && status !== "All") {
       const s = String(status).toLowerCase();

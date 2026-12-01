@@ -483,26 +483,30 @@ export const getAllVendorsAdmin = async (req, res, next) => {
       conditions.push({ _id: { $in: accessibleVendors } });
     }
 
-    if (search) {
+    if (search && String(search).trim()) {
+      const q = String(search).trim();
+      const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const matchingUsers = await User.find({
         $or: [
-          { name: { $regex: search, $options: "i" } },
-          { phone: { $regex: search, $options: "i" } },
-          { email: { $regex: search, $options: "i" } },
+          { name: { $regex: escaped, $options: "i" } },
+          { phone: { $regex: escaped, $options: "i" } },
+          { email: { $regex: escaped, $options: "i" } },
         ],
       }).select("_id").lean();
       const userIds = matchingUsers.map((u) => u._id);
 
       conditions.push({
         $or: [
-          { "businessDetails.businessName": { $regex: search, $options: "i" } },
-          { "sellerDetails.sellerName": { $regex: search, $options: "i" } },
-          { "sellerDetails.sellerPhone": { $regex: search, $options: "i" } },
-          { "businessDetails.businessPhone": { $regex: search, $options: "i" } },
-          { "brandDetails.brandName": { $regex: search, $options: "i" } },
-          { "shippingLocations.city": { $regex: search, $options: "i" } },
-          { "shippingLocations.warehouseAddress": { $regex: search, $options: "i" } },
-          { "sellerDetails.city": { $regex: search, $options: "i" } },
+          { "businessDetails.businessName": { $regex: escaped, $options: "i" } },
+          { "sellerDetails.sellerName": { $regex: escaped, $options: "i" } },
+          { "sellerDetails.sellerPhone": { $regex: escaped, $options: "i" } },
+          { "businessDetails.businessPhone": { $regex: escaped, $options: "i" } },
+          { "businessDetails.businessEmail": { $regex: escaped, $options: "i" } },
+          { "sellerDetails.sellerEmail": { $regex: escaped, $options: "i" } },
+          { "brandDetails.brandName": { $regex: escaped, $options: "i" } },
+          { "shippingLocations.city": { $regex: escaped, $options: "i" } },
+          { "shippingLocations.warehouseAddress": { $regex: escaped, $options: "i" } },
+          { "sellerDetails.city": { $regex: escaped, $options: "i" } },
           { userId: { $in: userIds } },
         ],
       });
@@ -2170,12 +2174,12 @@ export const createVendorWithdrawalAdmin = async (req, res, next) => {
     const { vendorId, amount, notes = "" } = req.body;
 
     if (!vendorId) {
-      return next(new AppError("Vendor ID is required", 400));
+      return next(new AppError("Please select a store / vendor first", 400));
     }
 
     const withdrawAmount = Number(amount);
     if (!withdrawAmount || isNaN(withdrawAmount) || withdrawAmount <= 0) {
-      return next(new AppError("Please provide a valid withdrawal amount greater than 0", 400));
+      return next(new AppError("Please provide a valid withdrawal amount greater than NPR 0", 400));
     }
 
     const vendor = await Vendor.findById(vendorId);

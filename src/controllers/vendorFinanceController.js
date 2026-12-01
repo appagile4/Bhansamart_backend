@@ -18,7 +18,10 @@ import { releaseByUrls } from "../utils/storageQuota.js";
  * Helper to resolve authenticated vendor profile
  */
 const getAuthenticatedVendor = async (userId) => {
-  const vendor = await Vendor.findOne({ userId });
+  let vendor = await Vendor.findOne({ userId });
+  if (!vendor) {
+    vendor = await Vendor.findById(userId);
+  }
   if (!vendor) {
     throw new AppError("Vendor profile not found for authenticated user", 404);
   }
