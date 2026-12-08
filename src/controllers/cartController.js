@@ -243,7 +243,11 @@ export const clearCart = async (req, res, next) => {
 export const syncCart = async (req, res, next) => {
   try {
     const userId = req.user._id;
-    const { items = [] } = req.body;
+    const { items } = req.body || {};
+
+    if (!Array.isArray(items)) {
+      return next(new AppError("items array is required to sync cart", 400));
+    }
 
     let cart = await Cart.findOne({ user: userId });
 
@@ -303,10 +307,17 @@ export const syncCart = async (req, res, next) => {
 export const validateCartDelivery = async (req, res, next) => {
   try {
     const userId = req.user._id;
-    const { latitude, longitude, addressId, items: clientItems } = req.body;
+    const { latitude, longitude, addressId, items: clientItems } = req.body || {};
 
     let custLat = parseFloat(latitude);
     let custLng = parseFloat(longitude);
+    const hasCoordinates = !isNaN(custLat) && !isNaN(custLng);
+
+    if (!hasCoordinates && !addressId) {
+      return next(
+        new AppError("Delivery coordinates (latitude, longitude) or addressId is required", 400)
+      );
+    }
 
     // If coordinates were not explicitly passed, attempt to resolve from addressId or default saved address
     if (isNaN(custLat) || isNaN(custLng)) {

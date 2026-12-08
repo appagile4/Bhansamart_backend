@@ -4,15 +4,28 @@ import { uploadToCloudinary } from "../utils/cloudinaryUpload.js";
 
 const VALID_DOC_TYPES = ["panCard", "aadhaarCard", "drivingLicense", "vehicleRc"];
 
+const uploadDocumentAsset = async (fileSource, fieldLabel) => {
+  try {
+    return await uploadToCloudinary(fileSource, "bhansamart/delivery/documents");
+  } catch (err) {
+    const status = err?.http_code && err.http_code >= 400 && err.http_code < 500 ? 400 : 502;
+    throw new AppError(
+      `Failed to upload ${fieldLabel}: ${err?.message || "Invalid image or upload error"}`,
+      status
+    );
+  }
+};
+
 /**
  * Submit / Update document for verification with Cloudinary upload
  * POST /api/delivery/documents/upload
  */
 export const uploadOrUpdateDocument = async (req, res, next) => {
   try {
-    const { documentType, documentNumber, expiryDate } = req.body;
-    let frontUrl = req.body.frontUrl || "";
-    let backUrl = req.body.backUrl || "";
+    const body = req.body || {};
+    const { documentType, documentNumber, expiryDate } = body;
+    let frontUrl = body.frontUrl || "";
+    let backUrl = body.backUrl || "";
 
     if (!documentType || !VALID_DOC_TYPES.includes(documentType)) {
       return next(
@@ -26,53 +39,53 @@ export const uploadOrUpdateDocument = async (req, res, next) => {
     // 1. Handle file upload via Multer (multipart/form-data)
     if (req.files) {
       if (req.files.frontImage?.[0]) {
-        const uploadRes = await uploadToCloudinary(
+        const uploadRes = await uploadDocumentAsset(
           req.files.frontImage[0].buffer,
-          "bhansamart/delivery/documents"
+          "frontImage"
         );
         frontUrl = uploadRes.secure_url;
       }
       if (req.files.backImage?.[0]) {
-        const uploadRes = await uploadToCloudinary(
+        const uploadRes = await uploadDocumentAsset(
           req.files.backImage[0].buffer,
-          "bhansamart/delivery/documents"
+          "backImage"
         );
         backUrl = uploadRes.secure_url;
       }
       if (!frontUrl && req.files.image?.[0]) {
-        const uploadRes = await uploadToCloudinary(
+        const uploadRes = await uploadDocumentAsset(
           req.files.image[0].buffer,
-          "bhansamart/delivery/documents"
+          "image"
         );
         frontUrl = uploadRes.secure_url;
       }
       if (!frontUrl && req.files.file?.[0]) {
-        const uploadRes = await uploadToCloudinary(
+        const uploadRes = await uploadDocumentAsset(
           req.files.file[0].buffer,
-          "bhansamart/delivery/documents"
+          "file"
         );
         frontUrl = uploadRes.secure_url;
       }
     } else if (req.file) {
-      const uploadRes = await uploadToCloudinary(
+      const uploadRes = await uploadDocumentAsset(
         req.file.buffer,
-        "bhansamart/delivery/documents"
+        "document image"
       );
       frontUrl = uploadRes.secure_url;
     }
 
     // 2. Also handle base64 image strings if provided in JSON
-    if (!frontUrl && req.body.frontImageBase64) {
-      const uploadRes = await uploadToCloudinary(
-        req.body.frontImageBase64,
-        "bhansamart/delivery/documents"
+    if (!frontUrl && body.frontImageBase64) {
+      const uploadRes = await uploadDocumentAsset(
+        body.frontImageBase64,
+        "frontImageBase64"
       );
       frontUrl = uploadRes.secure_url;
     }
-    if (!backUrl && req.body.backImageBase64) {
-      const uploadRes = await uploadToCloudinary(
-        req.body.backImageBase64,
-        "bhansamart/delivery/documents"
+    if (!backUrl && body.backImageBase64) {
+      const uploadRes = await uploadDocumentAsset(
+        body.backImageBase64,
+        "backImageBase64"
       );
       backUrl = uploadRes.secure_url;
     }

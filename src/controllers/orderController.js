@@ -748,7 +748,7 @@ export const updateOrderStatus = async (req, res, next) => {
     let { status, reason = "" } = req.body;
 
     const vendor = await resolveVendor(req.user);
-    if (!vendor && req.user.role !== "admin") {
+    if (!vendor && !["admin", "superadmin"].includes(req.user.role)) {
       return next(new AppError("Vendor profile not found", 403));
     }
 
@@ -786,7 +786,7 @@ export const updateOrderStatus = async (req, res, next) => {
 
     // Query condition to ensure vendor owns the order
     const queryCondition = { _id: id };
-    if (req.user.role !== "admin") {
+    if (!["admin", "superadmin"].includes(req.user.role)) {
       queryCondition.vendor = vendor._id;
     }
 
