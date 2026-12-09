@@ -12,6 +12,10 @@ export const initializePayment = async (req, res, next) => {
   try {
     const { orderId, paymentProvider = "card", returnUrl } = req.body;
 
+    if (!orderId) {
+      return next(new AppError("Order ID is required to initialize payment", 400));
+    }
+
     const order = await Order.findOne({
       _id: orderId,
       customer: req.user._id,
@@ -129,6 +133,10 @@ export const handlePaymentWebhook = async (req, res, next) => {
       amount,
       provider = "Gateway",
     } = req.body;
+
+    if (!orderId && !orderNumber) {
+      return next(new AppError("Order ID or orderNumber is required", 400));
+    }
 
     const query = orderId ? { _id: orderId } : { orderNumber };
     const order = await Order.findOne(query);

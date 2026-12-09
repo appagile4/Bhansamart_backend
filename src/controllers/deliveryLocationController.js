@@ -38,10 +38,7 @@ export const toggleAvailability = async (req, res, next) => {
         );
       }
 
-      if (
-        deliveryBoy.approvalStatus !== "APPROVED" &&
-        deliveryBoy.securityDeposit?.status !== "PAID"
-      ) {
+      if (deliveryBoy.securityDeposit?.status !== "PAID") {
         return next(
           new AppError(
             "Cannot go online. ₹1,000 security deposit must be paid first.",
@@ -51,7 +48,6 @@ export const toggleAvailability = async (req, res, next) => {
       }
 
       if (
-        deliveryBoy.approvalStatus !== "APPROVED" &&
         typeof deliveryBoy.areAllDocumentsVerified === "function" &&
         !deliveryBoy.areAllDocumentsVerified()
       ) {

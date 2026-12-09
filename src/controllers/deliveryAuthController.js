@@ -297,6 +297,15 @@ export const updateDeliveryBankDetails = async (req, res, next) => {
       );
     }
 
+    if (ifscCode) {
+      const normalizedIfsc = String(ifscCode).toUpperCase().trim();
+      if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(normalizedIfsc)) {
+        return next(
+          new AppError("Invalid IFSC code format. Expected 11-character format like HDFC0001234.", 400)
+        );
+      }
+    }
+
     deliveryBoy.bankDetails = {
       accountHolderName: accountHolderName ? String(accountHolderName).trim() : deliveryBoy.bankDetails.accountHolderName,
       accountNumber: accountNumber ? String(accountNumber).trim() : deliveryBoy.bankDetails.accountNumber,

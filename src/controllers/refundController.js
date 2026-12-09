@@ -27,8 +27,30 @@ export const requestRefund = async (req, res, next) => {
       customerPayoutDetails = {},
     } = req.body;
 
+    const VALID_CLAIM_TYPES = [
+      "CANCELLATION",
+      "CANCEL_PRE_DISPATCH",
+      "RETURN",
+      "REFUND",
+      "RETURN_REFUND",
+      "REPLACEMENT",
+      "EXCHANGE",
+      "DEFECTIVE",
+      "DEFECTIVE_CLAIM",
+      "WRONG_ITEM",
+    ];
+
     if (!orderId) {
       return next(new AppError("Order ID is required", 400));
+    }
+
+    if (!VALID_CLAIM_TYPES.includes(claimType)) {
+      return next(
+        new AppError(
+          `Invalid claimType. Must be one of: ${VALID_CLAIM_TYPES.join(", ")}`,
+          400
+        )
+      );
     }
 
     if (!reason || !reason.trim()) {
